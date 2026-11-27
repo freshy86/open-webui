@@ -36,10 +36,11 @@ sudo docker builder du 2>/dev/null | tail -2       # cache total + reclaimable
   `sudo du -sh /var/lib/containerd`: if it is roughly the cache size
   (≤ ~13 GB), there is nothing left to free. Cache lives there, not in
   `/var/lib/docker`.
-- Host DNS is already fixed in `/etc/docker/daemon.json`
-  (`"dns": ["8.8.8.8", "1.1.1.1"]`) because systemd-resolved's stub
-  (127.0.0.53) is unreachable from build containers. If `apt-get update`
-  inside the build fails with `Temporary failure resolving`, re-check that file.
+- DNS needs no fix on this machine (OrbStack VM): no systemd-resolved stub
+  exists, and `/etc/docker/daemon.json` deliberately has no `dns` key --
+  OrbStack's built-in resolver (0.250.250.200) works for builds and
+  containers. If resolution ever fails inside a build, check
+  `/etc/resolv.conf` and OrbStack itself first.
 - This machine is **arm64**; no QEMU emulation is involved for the native build.
 
 ## 2. Build
@@ -54,7 +55,7 @@ sudo docker buildx build --platform linux/arm64 --load \
   --build-arg BUILD_BRANCH=$(git branch --show-current) \
   --build-arg BUILD_CHANNEL=unknown \
   -t ghcr.io/freshy86/open-webui:$(git branch --show-current) \
-  /home/ubuntu/open-webui > /tmp/opencode/docker-build.log 2>&1
+  /home/sven/open-webui > /tmp/opencode/docker-build.log 2>&1
 ```
 
 - **`--load` is required** or the finished image never lands in the local store
@@ -71,8 +72,10 @@ sudo docker images ghcr.io/freshy86/open-webui
 ```
 
 - Heap OOM inside the frontend stage → the box lost RAM headroom; close other
-  heavy processes (dev servers count) and rebuild. An 8 GB swapfile helps on
-  smaller machines.
+  heavy processes (dev servers count) and rebuild. This machine is an OrbStack
+  VM whose memory is dynamic (16 GiB cap in vmconfig.json); if OOM persists,
+  raise `memory_mib` on the host (orb config set memory_mib ...) or grow the
+  OrbStack-managed swap.img -- no manual swapfile needed.
 
 ## 3. Push
 
