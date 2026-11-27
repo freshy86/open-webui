@@ -45,8 +45,9 @@ sudo docker builder du 2>/dev/null | tail -2       # cache total + reclaimable
 
 ## 2. Build
 
-From the repo root. This takes tens of minutes (Vite frontend build runs with a
-12 GB Node heap alongside the backend dependency stage), so run it **in the
+From the repo root. On this machine the full cold build takes **~3 minutes**
+([buildx history]: 2m 59s, frontend stage + pip stages genuinely executed;
+the 'tens of minutes' figure was the old multipass setup). Run it **in the
 background** with the log redirected:
 
 ```sh
