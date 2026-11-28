@@ -6,10 +6,13 @@ description: Safely update the local Open WebUI deployment to the latest ghcr.io
 Update the local Open WebUI container to the newest published fork build from
 `ghcr.io/freshy86/open-webui`, following the upstream procedure
 (https://docs.openwebui.com/getting-started/updating/). The non-negotiable
-order is: **pull → backup → validate backup → and only then stop/replace the
-container**. Never touch the running container before the backup has been
-validated. Cleanup of the old image and backup tar is a separate final step
-and only runs after the user explicitly approves it (step 8).
+order is: **pull → stop the container → backup → start it again → validate
+backup → and only then replace the container**. The container must be
+**stopped before the backup is taken** and started again right after —
+it is only down for the duration of the tar. Never replace the container
+before the backup has been validated. Cleanup of the old image and backup
+tar is a separate final step and only runs after the user explicitly
+approves it (step 8).
 
 ## 0. Pull the repo and switch to the newest modified branch (repo checkout)
 
@@ -90,27 +93,38 @@ docker pull ghcr.io/freshy86/open-webui:vX.Y.Z_modified
 docker images ghcr.io/freshy86/open-webui    # note the new image ID
 ```
 
-## 4. Backup (upstream method, works while the container is running)
+## 4. Backup (stop the container first, start it again after)
+
+**Stop the container before running the backup** (`docker stop open-webui`)
+so nothing writes to the volume while it is tarred, and **start it again
+right after the tar finishes** (`docker start open-webui`). The container is
+only down for the duration of the backup; all other steps (validation, swap)
+happen with it running again.
 
 Data volume contents: `webui.db` (SQLite, chats/users/settings),
 `uploads/`, `vector_db/`, `cache/`. Timestamped filename so repeated runs
 never overwrite each other:
 
 ```sh
+docker stop open-webui
+
 mkdir -p backups
 docker run --rm -v open-webui:/data -v "$PWD/backups:/backup" alpine \
   tar czf /backup/open-webui-$(date +%Y%m%d-%H%M%S).tar.gz -C / data
+
+docker start open-webui
 ```
 
 - **Size expectation** (this instance): ~1.2 GB volume → ~1.0 GB tarball, of
   which **`cache/` is ~1.1 GB** (embedding/whisper models). The DB itself is
   only ~5 MB — a small `webui.db` in a large tarball is normal, not a red flag.
-- The backup is taken while the container runs in SQLite **WAL mode**: the
-  tarball contains `webui.db` **plus `webui.db-wal` / `webui.db-shm`**, and
-  the `-wal` holds the most recent writes. Only the complete `data/` tree is
-  a consistent snapshot — a lone `webui.db` copied out would lose recent
-  activity. (Upstream's restore re-extracts the whole tarball, which is why
-  this works.)
+- **WAL note**: because the container is stopped before the tar, SQLite has
+  no pending writers and the `-wal` is checkpointed into `webui.db` on the
+  clean shutdown — the DB file in the tarball is consistent. Leftover
+  `-wal`/`-shm` files may still appear in the tarball; that is fine.
+- If anything fails between `docker stop` and the completed backup, run
+  `docker start open-webui` to get the service back — nothing was lost at
+  that point.
 
 ## 5. Validate the backup — do not skip
 
@@ -147,12 +161,14 @@ docker run --rm -v "$PWD/backups:/backup" \
 Gate: proceed **only if** (a) the tarball is non-empty and lists `data/webui.db`,
 (b) `integrity_check` returns `ok`, (c) chat/user counts are non-zero and
 **match the live system** (`docker exec open-webui python3 -c "…"` with the
-same queries). Do not judge the absolute numbers — a lightly-used instance can
-legitimately show 1 chat / 0 messages; only a mismatch with the live DB is a
-red flag. Any failure → fix the backup first; **do not proceed to the update**.
+same queries — the container is running again after step 4). Do not judge
+the absolute numbers — a lightly-used instance can legitimately show 1 chat /
+0 messages; only a mismatch with the live DB is a red flag. Any failure → fix
+the backup first; **do not proceed to the update**.
 
 ## 6. Swap the container (only after step 5 passed)
 
+The container is running again (step 4 restarted it) — swap it as one unit.
 Read the secret from the **already exported `WEBUI_SECRET_KEY` environment
 variable** (this machine has no repo-root `.env`). Verify it is set without
 ever printing it — **before** `rm -f` — and run the whole sequence as one
@@ -232,6 +248,9 @@ backup are kept and stop.
 
 ## Hard rules
 
+- **Stop the container before taking the backup, and start it again right
+  after** — never tar the data volume while Open WebUI is running, and never
+  leave it stopped after the backup.
 - **Never `rm -f` the container before a validated backup exists** — the
   volume survives, but a botched migration with no backup is unrecoverable.
 - **Never `docker volume prune` / `docker system prune --volumes`** in this
