@@ -204,6 +204,38 @@ docker run -d -p 3000:8080 \
   ghcr.io/freshy86/open-webui:<branch-name>
 ```
 
+### Companion `open-terminal` container (machines / Open Terminal)
+
+Local deployments also run the upstream `open-terminal` container, which the
+webui reaches as a registered **machine** (`GET /api/v1/machines`). Facts worth
+knowing when updating it (no skill covers this one):
+
+- Image: `ghcr.io/open-webui/open-terminal` (public, multi-arch). Tags are
+  **unprefixed** — `0.19.1`, not `v0.19.1`; `latest` tracks the newest release
+  index. Pin the version tag you tested; do not rely on `latest`.
+- Release cadence is separate from Open WebUI. WebUI v0.14.0 needs
+  **open-terminal 0.19.0+** (agents/`owui`/sessions features).
+- Registered in the webui DB, not in `.env`: `config` table key
+  `machines.connections` → `{"url": "http://host.docker.internal:8000",
+  "auth_type": "bearer", "key": "<same value as WEBUI_SECRET_KEY>",
+  "path": "/openapi.json"}`. `tool_server.connections` is the legacy key.
+- The API key is passed as `OPEN_TERMINAL_API_KEY` and **must be preserved**
+  across a re-create (the webui stores the same value); read it from
+  `docker inspect` rather than regenerating.
+- Volume `open-terminal` → `/home/user` holds real user data (`~/.ssh`,
+  `.gitconfig`, shell history, project files) — back it up exactly like the
+  webui volume (stop → tar → start → verify entry count minus ignored
+  gpg-agent sockets).
+- Full run config: `-p 8000:8000`, `-v
+  /run/host-services/ssh-auth.sock:/agent.sock` (Docker Desktop's host SSH
+  agent), `-e SSH_AUTH_SOCK=/agent.sock`,
+  `-e OPEN_TERMINAL_BROWSER_NO_SANDBOX=true`, `--restart always`.
+- Verify after update: `pip show open-terminal` reports the new version,
+  `/health` and `/api/config` return 200, and from inside the webui container
+  `curl -H 'Authorization: Bearer <key>' http://host.docker.internal:8000/api/config`
+  returns 200. The harmless `CORS is set to '*'` banner in its logs is the
+  upstream default.
+
 ## Before you finish
 
 1. `npm run format` (frontend) — CI requires a clean tree after format + i18n.
