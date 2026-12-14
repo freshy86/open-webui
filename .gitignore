@@ -311,6 +311,9 @@ cypress/videos
 cypress/screenshots
 .vscode/settings.json
 .cptr
+/evals/
+/tmp/
+/artifacts/
 
 # local container backups (open-webui data volume dumps)
 backups/

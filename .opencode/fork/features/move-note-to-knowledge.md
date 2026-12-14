@@ -29,8 +29,11 @@ editor menu, and the note menu. Added in fork commits `a69a3856e`,
   confirm dialog (new component); accepts an `onBeforeMove` callback.
 - `src/lib/components/notes/Notes/NoteMenu.svelte` — `onMoveToKnowledge`
   callback prop + menu entry.
-- `src/lib/components/notes/Notes.svelte` — wires the dialog for the two list
-  menus (regular + pinned).
+- `src/lib/components/notes/Notes/NoteItem.svelte` — passes an optional
+  `onMoveToKnowledge` prop through to its `NoteMenu` (v0.14.0 moved the list
+  row into this component; the prop defaults to `null`, which hides the entry).
+- `src/lib/components/notes/Notes.svelte` — wires the dialog for the list view
+  (via `NoteItem`) and the grid view menu.
 - `src/lib/components/notes/NoteEditor.svelte` — wires the dialog for the
   editor menu (with `redirectToNotes`); passes a best-effort flush as
   `onBeforeMove` and sets a `noteRemoved` guard on `moved` so

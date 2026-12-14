@@ -1,4 +1,4 @@
-import difflib
+import asyncio
 import json
 import logging
 import mimetypes
@@ -30,6 +30,7 @@ from open_webui.models.skills import (
 )
 from open_webui.utils.access_control import filter_allowed_access_grants, has_permission, validate_access_grants
 from open_webui.utils.auth import get_admin_user, get_verified_user
+from open_webui.utils.misc import unified_text_diff
 from open_webui.utils.skill_files import (
     MAX_IMPORT_BYTES,
     file_bytes,
@@ -194,7 +195,7 @@ async def export_skills(
         if format in ('zip', 'skill'):
             filename = f'{skills[0].id}.skill' if format == 'skill' else 'skills.zip'
             return Response(
-                zip_export(packages),
+                await asyncio.to_thread(zip_export, packages),
                 media_type='application/zip',
                 headers={'Content-Disposition': f'attachment; filename="{filename}"'},
             )
@@ -635,15 +636,7 @@ async def diff_skill_file(
     if any(f and f.get('encoding') for f in files):
         return {'binary': True}
     before, after = ((file or {}).get('content', '') for file in files)
-    diff = '\n'.join(
-        difflib.unified_diff(
-            before.splitlines(),
-            after.splitlines(),
-            fromfile=f'{from_id[:7]}/{path}',
-            tofile=f'{to_id[:7]}/{path}',
-            lineterm='',
-        )
-    )
+    diff = '\n'.join(unified_text_diff(before, after, f'{from_id[:7]}/{path}', f'{to_id[:7]}/{path}'))
     return {
         'binary': False,
         'diff': diff,
@@ -740,7 +733,7 @@ async def read_import(files: list[UploadFile]):
 
                 folder_files.append(encode_file(validate_path(file.filename), data))
             else:
-                packages.extend(parse_import(data, file.filename or ''))
+                packages.extend(await asyncio.to_thread(parse_import, data, file.filename or ''))
         if folder_files:
             roots = sorted(f['path'][: -len('SKILL.md')] for f in folder_files if f['path'].endswith('/SKILL.md'))
             roots = [root for root in roots if not any(root != parent and root.startswith(parent) for parent in roots)]
@@ -752,7 +745,7 @@ async def read_import(files: list[UploadFile]):
                 package = {
                     'files': [{**f, 'path': f['path'][len(root) :]} for f in folder_files if f['path'].startswith(root)]
                 }
-                packages.extend(parse_import(json.dumps(package).encode(), 'skill.json'))
+                packages.extend(await asyncio.to_thread(parse_import, json.dumps(package).encode(), 'skill.json'))
         if sum(len(file_bytes(f)) for p in packages for f in p['files']) > MAX_IMPORT_BYTES:
             raise ValueError('Import exceeds 200 MiB decoded')
         return packages

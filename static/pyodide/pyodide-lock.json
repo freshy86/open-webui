@@ -5109,10 +5109,10 @@
     },
     "black": {
       "name": "black",
-      "version": "26.10.1",
-      "file_name": "black-26.10.1-py3-none-any.whl",
+      "version": "26.12.0",
+      "file_name": "black-26.12.0-py3-none-any.whl",
       "install_dir": "site",
-      "sha256": "28842f9a8207cc1df6eb983a35a14c5a0dfcd603d214fe82d84bef552afd2e3a",
+      "sha256": "d32b0d93fc87c254d8e6697eb17d1704ccd15447694f1391b2c27795de7c6192",
       "package_type": "package",
       "imports": [
         "black"
@@ -5140,10 +5140,10 @@
     },
     "mypy-extensions": {
       "name": "mypy-extensions",
-      "version": "1.1.0",
-      "file_name": "mypy_extensions-1.1.0-py3-none-any.whl",
+      "version": "1.2.0",
+      "file_name": "mypy_extensions-1.2.0-py3-none-any.whl",
       "install_dir": "site",
-      "sha256": "1be4cccdb0f2482337c4743e60421de3a356cd97508abadd57d47403e94f5505",
+      "sha256": "993e7a20aa5671eb41a7132cf555af30062da99729601601b9a8382b11cae768",
       "package_type": "package",
       "imports": [
         "mypy_extensions"
@@ -5238,10 +5238,10 @@
     },
     "xlsxwriter": {
       "name": "xlsxwriter",
-      "version": "3.3.1",
-      "file_name": "xlsxwriter-3.3.1-py3-none-any.whl",
+      "version": "3.3.6",
+      "file_name": "xlsxwriter-3.3.6-py3-none-any.whl",
       "install_dir": "site",
-      "sha256": "8e2c89e59d733fe59e112317218c64fbbc276d90a8c144ebd6f7fa15e7ab184a",
+      "sha256": "685797489e0a88470efa96c433ff463e0991edd136ca85f99811f549947efe0b",
       "package_type": "package",
       "imports": [
         "xlsxwriter"

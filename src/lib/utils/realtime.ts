@@ -6,12 +6,13 @@ export type BridgeSubmission = {
 	chatId?: string;
 	userMessageId?: string;
 	assistantMessageId?: string;
-	taskIds?: string[];
+	runIds?: string[];
 };
 
 type CallContext = {
 	chatId?: string;
 	modelId: string;
+	machineId?: string;
 	voiceModel?: string;
 	voice?: string;
 	messages: { role: string; content: string }[];
@@ -21,7 +22,7 @@ type VoiceTurn = {
 	inputId: string;
 	userId: string;
 	assistantId?: string;
-	taskIds?: string[];
+	runIds?: string[];
 	modelId: string;
 	finished: boolean;
 	approval: boolean;
@@ -127,8 +128,13 @@ export class RealtimeCall {
 		try {
 			const context = this.options.context();
 			this.token = token;
-			this.configuration = JSON.stringify([context.modelId, context.voiceModel, context.voice]);
-			if (!context.modelId) throw new Error('Select one server-configured chat model.');
+			this.configuration = JSON.stringify([
+				context.modelId,
+				context.machineId,
+				context.voiceModel,
+				context.voice
+			]);
+			if (!context.modelId) throw new Error('Select one chat model or agent.');
 			this.context = new AudioContext({ sampleRate: 24000 });
 			if (this.context.sampleRate !== 24000 || !this.context.audioWorklet) {
 				throw new Error(
@@ -160,7 +166,13 @@ export class RealtimeCall {
 			const started = Date.now();
 			this.lastPong = started;
 			ws.onopen = () =>
-				this.send({ type: 'auth', token, chat_id: context.chatId, model_id: context.modelId });
+				this.send({
+					type: 'auth',
+					token,
+					chat_id: context.chatId,
+					model_id: context.modelId,
+					machine_id: context.machineId
+				});
 			ws.onmessage = ({ data }) => {
 				if (session !== this.session) return;
 				try {
@@ -302,7 +314,8 @@ export class RealtimeCall {
 			return;
 		const context = this.options.context();
 		if (
-			this.configuration !== JSON.stringify([context.modelId, context.voiceModel, context.voice])
+			this.configuration !==
+			JSON.stringify([context.modelId, context.machineId, context.voiceModel, context.voice])
 		) {
 			const token = this.token;
 			this.end();
@@ -542,7 +555,7 @@ export class RealtimeCall {
 						return;
 					}
 					turn.assistantId = result.assistantMessageId;
-					turn.taskIds = result.taskIds;
+					turn.runIds = result.runIds;
 					this.saveSpeech(response);
 					this.update();
 				})
@@ -641,7 +654,7 @@ export class RealtimeCall {
 			call_id: this.callId,
 			input_item_id: inputId ?? turn?.inputId,
 			function_call_id: turn?.callId,
-			task_ids: turn?.taskIds,
+			run_ids: turn?.runIds,
 			model: this.model,
 			speech
 		};

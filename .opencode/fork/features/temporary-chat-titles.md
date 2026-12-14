@@ -11,9 +11,10 @@ Temporary chats get the two title features that saved chats already had:
   uses the generated/interim title instead of re-deriving one from the raw
   first message.
 
-Upstream deliberately skips titles for temporary chats (`!$temporaryChatEnabled`
-guard); this fork re-enables them because temp chats here are full-fledged
-client-side conversations (see `src/lib/utils/chatId.ts`).
+Upstream deliberately skips titles for temporary chats (`!$temporaryChat` guard
+— named `!$temporaryChatEnabled` before v0.14.0); this fork re-enables them
+because temp chats here are full-fledged client-side conversations (see
+`src/lib/utils/chatId.ts`).
 
 ## How it works
 

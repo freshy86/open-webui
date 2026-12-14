@@ -13,7 +13,7 @@
 	export let kb: { id: string; name: string } | null = null;
 	// Persist the latest editor state before the note is fetched and moved
 	// (used by the editor; a failing flush must not block the move).
-	export let onBeforeMove: (() => Promise<void>) | undefined;
+	export let onBeforeMove: (() => Promise<void>) | undefined = undefined;
 	// Navigate back to the notes list after the note is deleted (used by the editor)
 	export let redirectToNotes = false;
 
